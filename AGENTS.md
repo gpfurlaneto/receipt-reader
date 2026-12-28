@@ -21,7 +21,8 @@ Callers decide whether and where to save the result.
 - `src/cli.ts`: CLI entry point. Handles arguments, input files, printing and exit codes.
 - `src/**/*.test.ts`: tests, next to the module they cover. They never call a real API;
   when they need a client, they use the fake LLM.
-- `src/testing/`: test-only helpers (fake LLM client, output builders). Not published.
+- `src/testing/`: test-only helpers (fake LLM client, oracle LLM that answers from the labels,
+  output builders). Not published.
   Don't rename it to `test/`: `node --test` runs every file inside a `test/` folder.
 - `src/adapters/` (created in Phase 4): Node-only or provider-specific code, imported
   dynamically by the CLI. The Claude adapter will also be exported as `receipt-reader/claude`.
