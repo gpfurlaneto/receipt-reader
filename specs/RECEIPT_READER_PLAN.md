@@ -431,7 +431,8 @@ Callers decide whether and where to save the result.
 - `src/cli.ts`: CLI entry point. Handles arguments, input files, printing and exit codes.
 - `src/**/*.test.ts`: tests, next to the module they cover. They never call a real API;
   when they need a client, they use the fake LLM.
-- `src/testing/`: test-only helpers (fake LLM client, output builders). Not published.
+- `src/testing/`: test-only helpers (fake LLM client, oracle LLM that answers from the labels,
+  output builders). Not published.
   Don't rename it to `test/`: `node --test` runs every file inside a `test/` folder.
 - `src/adapters/` (created in Phase 4): Node-only or provider-specific code, imported
   dynamically by the CLI. The Claude adapter will also be exported as `receipt-reader/claude`.
@@ -673,7 +674,7 @@ interface ReceiptLlmResponse {
 
 - **`receipt` fields:** `merchant`, `receipt_date`, `subtotal`, `tax`, `tip`, `total` and `currency` (`BRL` for now).
 - **Amounts** become a **decimal string** with two decimal places: `"1.234,56"` → `"1234.56"`. A string, not a number, to avoid floating-point errors for JSON consumers. Accepts `1.234,56`, `1234,56` and `R$ 12,50`; any other format becomes `null`.
-- **Dates** in `DD/MM/YYYY` or `DD/MM/YY` (YY becomes 20YY, common on card terminals) become ISO (`YYYY-MM-DD`). Dates that don't exist, such as `31/02`, become `null`.
+- **Dates** in `DD/MM/YYYY` or `DD/MM/YY`, with `/`, `.` or `-` as the separator (the same one twice), or already in ISO (`YYYY-MM-DD`, printed by some card terminals), become ISO. YY becomes 20YY, common on card terminals. Dates that don't exist, such as `31/02`, become `null`.
 - **`not_a_receipt`:** `receipt` is `null`, `warnings` is empty and `raw_output` is kept.
 
 ### `warnings`
@@ -707,7 +708,7 @@ An invalid field produces only `invalid_date` or `invalid_amount`, without a dup
 
 Each line has `file`, `id`, `split`, `doc_type`, `tags`, `is_receipt` and `fields`. The six fields follow the Phase 1 states (`present`, `absent`, `illegible`), with `raw` and `value`.
 
-**Open item:** 19 labels have dates with dots, hyphens or in ISO (`05.11.2025`, `21-06-2025`, `2025-11-08`) and a normalized `value`, but `parseBrDate` only accepts `DD/MM/YYYY` and `DD/MM/YY`. Extend the parser or change those values to `null` before Phase 3.
+**Date formats:** 21 labels have dates with dots, hyphens or in ISO (`05.11.2025`, `21-06-2025`, `2025-11-08`). Since real receipts and card terminals print these formats too, `parseBrDate` was extended to accept them (see "Result" in Phase 1), instead of changing the labels.
 
 Original criteria:
 

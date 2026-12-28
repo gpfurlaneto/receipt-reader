@@ -7,7 +7,10 @@ import type {
 
 // "1.234,56", "1234,56" or "12,50": thousands with dots, two decimals.
 const BRL_AMOUNT = /^(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})$/;
-const BR_DATE = /^(\d{2})\/(\d{2})\/(\d{2}|\d{4})$/;
+// "19/11/2026", "19.11.26", "19-11-2026": same separator twice, 2 or 4 digit year.
+const BR_DATE = /^(\d{2})([/.-])(\d{2})\2(\d{2}|\d{4})$/;
+// "2026-11-19": ISO, printed by some card terminals.
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** "1.234,56" or "R$ 12,50" -> "1234.56" / "12.50". Null when invalid. */
 export function parseBrlAmount(text: string): string | null {
@@ -18,12 +21,25 @@ export function parseBrlAmount(text: string): string | null {
   return `${units}.${cents}`;
 }
 
-/** "19/11/2026" or "19/11/26" -> "2026-11-19". Null when invalid. */
+/**
+ * "19/11/2026", "19.11.26", "19-11-2026" or "2026-11-19" -> "2026-11-19".
+ * Two-digit years become 20YY. Null when invalid.
+ */
 export function parseBrDate(text: string): string | null {
-  const match = BR_DATE.exec(text.trim());
-  if (!match) return null;
-  const [, dd = "", mm = "", yy = ""] = match;
-  const year = yy.length === 2 ? 2000 + Number(yy) : Number(yy);
+  const trimmed = text.trim();
+  const iso = ISO_DATE.exec(trimmed);
+  if (iso) {
+    const [, yyyy = "", mm = "", dd = ""] = iso;
+    return isoDate(Number(yyyy), mm, dd);
+  }
+  const br = BR_DATE.exec(trimmed);
+  if (!br) return null;
+  const [, dd = "", , mm = "", yy = ""] = br;
+  return isoDate(yy.length === 2 ? 2000 + Number(yy) : Number(yy), mm, dd);
+}
+
+/** "YYYY-MM-DD" when the date exists, otherwise null. */
+function isoDate(year: number, mm: string, dd: string): string | null {
   const month = Number(mm);
   const day = Number(dd);
   const date = new Date(Date.UTC(year, month - 1, day));
